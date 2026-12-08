@@ -177,11 +177,24 @@ PUT  /api/settings           {default_404, custom_404_dir?, log_cleanup: {enable
 
 站点配置 `upstream_host`（如 `192.168.202.87:3080`）后，转发到上游时改写 `Host` 头（`Origin` 存在时同步改写为 `{scheme}://{upstream_host}`）；留空则透传浏览器原始 Host。用于：上游按 Host 鉴权、或反代隧道/内网地址与对外域名不一致的场景（否则上游 401/403）。管理端站点弹窗「上游 Host 头」字段可改。
 
+## 行为说明
+
+- **上游不可达**：连接上游失败（连接拒绝 / 无路由 / TLS 失败等）时向客户端返回 **502 Bad Gateway** 并写 journal（`ConnectNoRoute` / `ConnectRefused` 等），不 panic、不阻塞其他请求。已知上游长期不可达的站点（如已停机的流媒体源）会在日志中持续产生连接类报错，属预期噪声。
+- **长连接**：SSE / LLM 流式等长连接默认流式转发不缓冲，journal 的 slow 条目里出现分钟~小时级耗时属正常现象，不是代理性能问题。
+
+## 行为说明
+
+- **上游不可达**：连接上游失败（连接拒绝 / 无路由 / TLS 失败等）时向客户端返回 **502 Bad Gateway** 并写 journal（`ConnectNoRoute` / `ConnectRefused` 等），不 panic、不阻塞其他请求。已知上游长期不可达的站点（如已停机的流媒体源）会在日志中持续产生连接类报错，属预期噪声。
+- **长连接**：SSE / LLM 流式等长连接默认流式转发不缓冲，journal 的 slow 条目里出现分钟~小时级耗时属正常现象，不是代理性能问题。
+
 ## 构建
 
 ```bash
-cargo build --release      # x86_64 Linux；rusqlite 为 bundled 编译（仅需 cc）
-cargo test                 # glob 匹配 / 路由匹配单测
+# 开发（glibc）
+cargo build --release
+# 部署目标（Ubuntu 20.04）：musl 静态二进制，规避 glibc 版本差异
+CC=musl-gcc cargo build --release --target x86_64-unknown-linux-musl
+cargo test                 # 44 个单测：glob / 路由 / URL 规则 / 配置解析 / 认证（会话·TOTP·passkey·LDAP·限速）/ 迁移 / 日志清理
 ```
 
 release profile：`opt-level=3, lto=true, codegen-units=1, strip=symbols`。

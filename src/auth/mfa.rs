@@ -37,6 +37,8 @@ pub struct PendingEntry {
     pub display_name: String,
     pub source: String,
     pub groups: Vec<String>,
+    /// 登录来源 IP：仅供排查/审计扩展，当前主流程不读
+    #[allow(dead_code)]
     pub ip: String,
     /// 登录时的 `?next=`（同源路径，已校验）
     pub next: String,
@@ -67,7 +69,9 @@ pub enum ChallengeEntry {
     Register {
         username: String,
         display_name: String,
-        /// 发起时实际使用的 rp_id（finish 时凭据必须一致才有效）
+        /// 发起时实际使用的 rp_id（webauthn-rs 已将 rp_id 绑定进 Webauthn 实例，
+        /// finish 时由库内部校验凭据一致性；此字段仅留痕）
+        #[allow(dead_code)]
         rp_id: String,
         ctx: MfaCtx,
         reg: PasskeyRegistration,
@@ -75,6 +79,8 @@ pub enum ChallengeEntry {
     },
     Authenticate {
         username: String,
+        /// 同 Register：rp_id 一致性由 webauthn-rs 在 finish 时内部校验
+        #[allow(dead_code)]
         rp_id: String,
         ctx: MfaCtx,
         auth: PasskeyAuthentication,
