@@ -16,7 +16,10 @@ serde_json = "1"
 serde_yaml = "0.9"
 tokio = { version = "~1.49", features = ["rt-multi-thread", "net", "io-util", "macros", "sync", "time"] }
 # 10.x：GHSA-h395-gr6q-cpjc（claim 类型混淆）10.3.0 修复；本项目仅用 encode/decode
-jsonwebtoken = "10"
+# rust_crypto 必须显式开启：10.x 的 CryptoProvider 默认未启用（default 仅 use_pem），
+# 不指定则首次 encode/decode 惰性初始化时直接 panic（2026-12-08 生产事故）。
+# 选 rust_crypto（纯 Rust）而非 aws_lc_rs（C 编译，不适合 musl 静态链接）。
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 argon2 = "0.5"
 chrono = { version = "0.4", features = ["serde"] }
 log = "0.4"
